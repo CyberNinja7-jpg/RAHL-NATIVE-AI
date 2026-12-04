@@ -1,43 +1,63 @@
-import argparse
-import torch
+import json
+from pathlib import Path
 
-from tokenizer.tokenizer import RAHLTokenizer
-from neural_network.model import RAHLModel
-from training.data_loader import load_code_files
-from training.prepare_data import prepare_token_sequences
-from training.dataset import RAHLDataset
-from training.trainer import RAHLTrainer
-from training.config import training_config
+from tokenizer.bpe import ByteLevelBPE
+from tokenizer.vocabulary import Vocabulary
 
 
-def run_training(data_directory):
-    """Run RAHL Native AI training from programming files."""
+def save_tokenizer(tokenizer, filepath):
+    """Save a trained RAHL tokenizer."""
 
-    print("RAHL Native AI training starting...")
+    if not tokenizer.trained:
+        raise RuntimeError("Cannot save an untrained tokenizer.")
 
-    documents = load_code_files(data_directory)
+    data = {
+        "vocab_size": tokenizer.bpe.vocab_size,
+        "merges": [list(pair) for pair in tokenizer.bpe.merges],
+        "vocabulary": tokenizer.vocabulary.token_to_id
+    }
 
-    print(f"Loaded {len(documents)} programming files.")
+    path = Path(filepath)
+    path.parent.mkdir(parents=True, exist_ok=True)
 
-    tokenizer = RAHLTokenizer()
-
-    raise RuntimeError(
-        "Tokenizer training and vocabulary preparation "
-        "must be completed before model training."
-    )
+    with path.open("w", encoding="utf-8") as file:
+        json.dump(data, file, ensure_ascii=False, indent=2)
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(
-        description="Train RAHL Native AI."
-    )
+def load_tokenizer(tokenizer, filepath):
+    """Load a previously trained RAHL tokenizer."""
 
-    parser.add_argument(
-        "--data",
-        required=True,
-        help="Directory containing programming files."
-    )
+    path = Path(filepath)
 
-    args = parser.parse_args()
+    with path.open("r", encoding="utf-8") as file:
+        data = json.load(file)
 
-    run_training(args.data)
+    tokenizer.bpe = ByteLevelBPE(data["vocab_size"])
+
+    tokenizer.bpe.merges = [
+        tuple(pair)
+        for pair in data["merges"]
+    ]
+
+    tokenizer.bpe.merge_ranks = {
+        pair: rank
+        for rank, pair in enumerate(tokenizer.bpe.merges)
+    }
+
+    tokenizer.bpe.trained = True
+
+    tokenizer.vocabulary = Vocabulary()
+
+    tokenizer.vocabulary.token_to_id = {
+        token: int(token_id)
+        for token, token_id in data["vocabulary"].items()
+    }
+
+    tokenizer.vocabulary.id_to_token = {
+        token_id: token
+        for token, token_id in tokenizer.vocabulary.token_to_id.items()
+    }
+
+    tokenizer.trained = True
+
+    return tokenizer
