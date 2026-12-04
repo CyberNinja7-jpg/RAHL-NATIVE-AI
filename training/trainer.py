@@ -10,10 +10,13 @@ class RAHLTrainer:
     """Train the RAHL Native AI transformer model."""
 
     def __init__(self, model, dataset):
+
+        if len(dataset) == 0:
+            raise ValueError("Training dataset is empty.")
+
         self.device = torch.device(training_config.DEVICE)
 
         self.model = model.to(self.device)
-
         self.dataset = dataset
 
         self.optimizer = create_optimizer(self.model)
@@ -39,9 +42,6 @@ class RAHLTrainer:
     def train(self):
         """Run the complete training process."""
 
-        if len(self.dataset) == 0:
-            raise ValueError("Training dataset is empty.")
-
         self.model.train()
 
         for epoch in range(training_config.EPOCHS):
@@ -55,10 +55,12 @@ class RAHLTrainer:
 
                 self.optimizer.zero_grad(set_to_none=True)
 
-                _, loss = self.model(
+                outputs = self.model(
                     input_ids,
                     targets=targets
                 )
+
+                loss = outputs["loss"]
 
                 loss.backward()
 
