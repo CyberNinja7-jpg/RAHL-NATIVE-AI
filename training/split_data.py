@@ -14,7 +14,9 @@ def split_dataset(
         raise ValueError("At least two documents are required.")
 
     if not 0 < validation_ratio < 1:
-        raise ValueError("Validation ratio must be between 0 and 1.")
+        raise ValueError(
+            "Validation ratio must be between 0 and 1."
+        )
 
     processed_path = Path(processed_dir)
     validation_path = Path(validation_dir)
@@ -26,6 +28,10 @@ def split_dataset(
     validation_documents = []
 
     for document in documents:
+
+        if not isinstance(document, str) or not document.strip():
+            continue
+
         digest = hashlib.sha256(
             document.encode("utf-8")
         ).hexdigest()
@@ -37,28 +43,29 @@ def split_dataset(
         else:
             training_documents.append((digest, document))
 
-    # Ensure both groups contain data.
-    if not validation_documents:
-        validation_documents.append(training_documents.pop())
-
-    if not training_documents:
-        training_documents.append(validation_documents.pop())
-
-    for directory in (processed_path, validation_path):
-        for old_file in directory.glob("*.py"):
-            old_file.unlink()
+    if len(training_documents) < 1 or len(validation_documents) < 1:
+        raise ValueError(
+            "Could not create both datasets. "
+            "Provide more diverse programming documents."
+        )
 
     for digest, document in training_documents:
-        (processed_path / f"{digest}.py").write_text(
-            document,
-            encoding="utf-8"
-        )
+        filepath = processed_path / f"{digest}.py"
+
+        if not filepath.exists():
+            filepath.write_text(
+                document,
+                encoding="utf-8"
+            )
 
     for digest, document in validation_documents:
-        (validation_path / f"{digest}.py").write_text(
-            document,
-            encoding="utf-8"
-        )
+        filepath = validation_path / f"{digest}.py"
+
+        if not filepath.exists():
+            filepath.write_text(
+                document,
+                encoding="utf-8"
+            )
 
     return {
         "training_documents": len(training_documents),
