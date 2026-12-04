@@ -8,10 +8,10 @@ def split_dataset(
     validation_dir="datasets/validation/python",
     validation_ratio=0.1
 ):
-    """Split documents into training and validation datasets."""
+    """Split documents deterministically into training and validation sets."""
 
-    if len(documents) < 2:
-        raise ValueError("At least two documents are required.")
+    if not isinstance(documents, list):
+        raise TypeError("Documents must be provided as a list.")
 
     if not 0 < validation_ratio < 1:
         raise ValueError(
@@ -27,6 +27,8 @@ def split_dataset(
     training_documents = []
     validation_documents = []
 
+    seen_hashes = set()
+
     for document in documents:
 
         if not isinstance(document, str) or not document.strip():
@@ -36,6 +38,11 @@ def split_dataset(
             document.encode("utf-8")
         ).hexdigest()
 
+        if digest in seen_hashes:
+            continue
+
+        seen_hashes.add(digest)
+
         bucket = int(digest[:8], 16) / 0xFFFFFFFF
 
         if bucket < validation_ratio:
@@ -43,7 +50,7 @@ def split_dataset(
         else:
             training_documents.append((digest, document))
 
-    if len(training_documents) < 1 or len(validation_documents) < 1:
+    if not training_documents or not validation_documents:
         raise ValueError(
             "Could not create both datasets. "
             "Provide more diverse programming documents."
@@ -53,21 +60,21 @@ def split_dataset(
         filepath = processed_path / f"{digest}.py"
 
         if not filepath.exists():
-            filepath.write_text(
-                document,
-                encoding="utf-8"
-            )
+            filepath.write_text(document, encoding="utf-8")
 
     for digest, document in validation_documents:
         filepath = validation_path / f"{digest}.py"
 
         if not filepath.exists():
-            filepath.write_text(
-                document,
-                encoding="utf-8"
-            )
+            filepath.write_text(document, encoding="utf-8")
 
     return {
         "training_documents": len(training_documents),
-        "validation_documents": len(validation_documents)
+        "validation_documents": len(validation_documents),
+        "training_data": [
+            document for _, document in training_documents
+        ],
+        "validation_data": [
+            document for _, document in validation_documents
+        ]
     }
