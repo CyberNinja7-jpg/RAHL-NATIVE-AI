@@ -1,0 +1,21 @@
+PAD_TOKEN = "<PAD>"
+UNK_TOKEN = "<UNK>"
+BOS_TOKEN = "<BOS>"
+EOS_TOKEN = "<EOS>"
+
+INDENT_TOKEN = "<INDENT>"
+DEDENT_TOKEN = "<DEDENT>"
+
+SPECIAL_TOKENS = [
+    PAD_TOKEN,
+    UNK_TOKEN,
+    BOS_TOKEN,
+    EOS_TOKEN,
+    INDENT_TOKEN,
+    DEDENT_TOKEN,
+]
+
+SPECIAL_TOKEN_IDS = {
+    token: index
+    for index, token in enumerate(SPECIAL_TOKENS)
+}
