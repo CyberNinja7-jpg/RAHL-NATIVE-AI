@@ -12,7 +12,7 @@ from training.trainer import RAHLTrainer
 
 
 def run_training(data_directory):
-    """Run the complete RAHL training and validation pipeline."""
+    """Run RAHL's complete training and validation pipeline."""
 
     print("\n=== RAHL NATIVE AI TRAINING ===")
 
@@ -23,32 +23,23 @@ def run_training(data_directory):
 
     print(f"Loaded {len(documents)} valid documents.")
 
-    # 2. Split documents into training and validation sets.
+    # 2. Split the current documents.
     print("\n[2/6] Splitting dataset...")
 
     split_result = split_dataset(documents)
 
-    print(
-        f"Training documents: {split_result['training_documents']}"
-    )
-    print(
-        f"Validation documents: {split_result['validation_documents']}"
-    )
+    training_documents = split_result["training_data"]
+    validation_documents = split_result["validation_data"]
 
-    training_documents = load_code_files(
-        "datasets/processed/python"
-    )
+    print(f"Training documents: {len(training_documents)}")
+    print(f"Validation documents: {len(validation_documents)}")
 
-    validation_documents = load_code_files(
-        "datasets/validation/python"
-    )
-
-    # 3. Train tokenizer using training documents only.
+    # 3. Train tokenizer only on training documents.
     print("\n[3/6] Training RAHL tokenizer...")
 
     tokenizer = train_tokenizer(training_documents)
 
-    # 4. Prepare training and validation sequences.
+    # 4. Prepare both datasets using the same tokenizer.
     print("\n[4/6] Preparing token sequences...")
 
     config.VOCAB_SIZE = tokenizer.vocab_size
@@ -75,7 +66,7 @@ def run_training(data_directory):
 
     model = RAHLModel()
 
-    # 6. Train and evaluate RAHL.
+    # 6. Train and evaluate.
     print("\n[6/6] Starting training...")
 
     trainer = RAHLTrainer(
