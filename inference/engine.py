@@ -6,7 +6,11 @@ from neural_network.model import RAHLModel
 
 from tokenizer.tokenizer import RAHLTokenizer
 from tokenizer.serialization import load_tokenizer
-from tokenizer.special_tokens import BOS_TOKEN, SPECIAL_TOKEN_IDS
+from tokenizer.special_tokens import (
+    BOS_TOKEN,
+    EOS_TOKEN,
+    SPECIAL_TOKEN_IDS
+)
 
 
 class RAHLInference:
@@ -94,8 +98,19 @@ class RAHLInference:
             temperature=temperature
         )
 
-        response = self.tokenizer.decode(
-            generated_ids[0].tolist()
-        )
+        generated_tokens = generated_ids[0].tolist()
+
+        # Remove the original prompt and BOS token.
+        generated_tokens = generated_tokens[len(token_ids):]
+
+        # Stop at the end-of-sequence token.
+        eos_id = SPECIAL_TOKEN_IDS[EOS_TOKEN]
+
+        if eos_id in generated_tokens:
+            generated_tokens = generated_tokens[
+                :generated_tokens.index(eos_id)
+            ]
+
+        response = self.tokenizer.decode(generated_tokens)
 
         return response
