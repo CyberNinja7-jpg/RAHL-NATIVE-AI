@@ -4,20 +4,25 @@ from torch.utils.data import DataLoader
 from training.config import training_config
 from training.checkpoint import save_checkpoint
 from training.optimizer import create_optimizer, create_scheduler
+from training.evaluator import evaluate_model
 
 
 class RAHLTrainer:
-    """Train the RAHL Native AI transformer model."""
+    """Train and evaluate the RAHL Native AI model."""
 
-    def __init__(self, model, dataset):
+    def __init__(self, model, dataset, validation_dataset=None):
 
         if len(dataset) == 0:
             raise ValueError("Training dataset is empty.")
+
+        if validation_dataset is not None and len(validation_dataset) == 0:
+            raise ValueError("Validation dataset is empty.")
 
         self.device = torch.device(training_config.DEVICE)
 
         self.model = model.to(self.device)
         self.dataset = dataset
+        self.validation_dataset = validation_dataset
 
         self.optimizer = create_optimizer(self.model)
 
@@ -40,12 +45,11 @@ class RAHLTrainer:
         self.step = 0
 
     def train(self):
-        """Run the complete training process."""
-
-        self.model.train()
+        """Train RAHL and evaluate after each epoch."""
 
         for epoch in range(training_config.EPOCHS):
 
+            self.model.train()
             total_loss = 0.0
 
             for input_ids, targets in self.loader:
@@ -79,7 +83,7 @@ class RAHLTrainer:
                     print(
                         f"Epoch {epoch + 1} | "
                         f"Step {self.step} | "
-                        f"Loss: {loss.item():.4f}"
+                        f"Training Loss: {loss.item():.4f}"
                     )
 
                 if self.step % training_config.SAVE_INTERVAL == 0:
@@ -95,8 +99,20 @@ class RAHLTrainer:
 
             print(
                 f"Epoch {epoch + 1} completed | "
-                f"Average loss: {average_loss:.4f}"
+                f"Average Training Loss: {average_loss:.4f}"
             )
+
+            if self.validation_dataset is not None:
+
+                validation_loss = evaluate_model(
+                    self.model,
+                    self.validation_dataset
+                )
+
+                print(
+                    f"Epoch {epoch + 1} | "
+                    f"Validation Loss: {validation_loss:.4f}"
+                )
 
             save_checkpoint(
                 self.model,
