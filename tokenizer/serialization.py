@@ -6,7 +6,7 @@ from tokenizer.vocabulary import Vocabulary
 
 
 def save_tokenizer(tokenizer, filepath):
-    """Save a trained RAHL tokenizer to a JSON file."""
+    """Save a trained RAHL tokenizer."""
 
     if not tokenizer.trained:
         raise RuntimeError("Cannot save an untrained tokenizer.")
@@ -47,6 +47,7 @@ def load_tokenizer(tokenizer, filepath):
     tokenizer.bpe.trained = True
 
     tokenizer.vocabulary = Vocabulary()
+
     tokenizer.vocabulary.token_to_id = {
         token: int(token_id)
         for token, token_id in data["vocabulary"].items()
