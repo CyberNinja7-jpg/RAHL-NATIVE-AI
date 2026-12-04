@@ -4,6 +4,7 @@ from fastapi import FastAPI
 
 from api.config import settings
 from api.database import initialize_database
+from api.routes import health, keys, chat
 
 
 @asynccontextmanager
@@ -27,11 +28,27 @@ app = FastAPI(
 )
 
 
+app.include_router(
+    health.router,
+    prefix=settings.API_PREFIX
+)
+
+app.include_router(
+    keys.router,
+    prefix=settings.API_PREFIX
+)
+
+app.include_router(
+    chat.router,
+    prefix=settings.API_PREFIX
+)
+
+
 @app.get("/")
 async def root():
     return {
         "system": settings.APP_NAME,
         "version": settings.APP_VERSION,
-        "status": "operational",
-        "message": "Welcome to RAHL Native AI."
+        "status": "api_online",
+        "message": "RAHL Native AI API is running."
     }
