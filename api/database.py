@@ -11,6 +11,9 @@ def get_db():
     connection = sqlite3.connect(settings.DATABASE_PATH)
     connection.row_factory = sqlite3.Row
 
+    # Enforce database foreign-key relationships.
+    connection.execute("PRAGMA foreign_keys = ON")
+
     try:
         yield connection
         connection.commit()
