@@ -1,0 +1,21 @@
+# Environment secrets
+.env
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+venv/
+.venv/
+
+# Database files
+*.db
+*.sqlite3
+
+# Testing
+.pytest_cache/
+
+# Editor files
+.vscode/
+.idea/
