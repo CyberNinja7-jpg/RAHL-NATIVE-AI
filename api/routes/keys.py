@@ -1,8 +1,10 @@
 import sqlite3
+import hmac
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Header
 from pydantic import BaseModel, Field
 
+from api.config import settings
 from api.database import get_db
 from api.security import generate_api_key
 
@@ -14,8 +16,26 @@ class CreateKeyRequest(BaseModel):
 
 
 @router.post("/create")
-async def create_api_key(request: CreateKeyRequest):
-    """Create and register a new RAHL API key."""
+async def create_api_key(
+    request: CreateKeyRequest,
+    x_rahl_master_secret: str = Header(...)
+):
+    """Create a RAHL API key with master-secret authorization."""
+
+    if not settings.MASTER_SECRET:
+        raise HTTPException(
+            status_code=503,
+            detail="RAHL master secret is not configured."
+        )
+
+    if not hmac.compare_digest(
+        x_rahl_master_secret,
+        settings.MASTER_SECRET
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="Unauthorized."
+        )
 
     try:
         api_key, key_digest = generate_api_key()
@@ -44,8 +64,8 @@ async def create_api_key(request: CreateKeyRequest):
             detail="Could not register the API key."
         )
 
-    except RuntimeError as error:
+    except RuntimeError:
         raise HTTPException(
             status_code=503,
-            detail=str(error)
+            detail="API key generation is unavailable."
         )
