@@ -1,5 +1,7 @@
 from pathlib import Path
 
+from training.validate_data import validate_documents
+
 
 SUPPORTED_EXTENSIONS = {
     ".py", ".js", ".ts", ".jsx", ".tsx",
@@ -10,7 +12,7 @@ SUPPORTED_EXTENSIONS = {
 
 
 def load_code_files(directory, max_file_size=1_000_000):
-    """Load supported programming files from a dataset directory."""
+    """Load and validate programming files."""
 
     dataset_path = Path(directory)
 
@@ -38,19 +40,25 @@ def load_code_files(directory, max_file_size=1_000_000):
             continue
 
         try:
-            content = file_path.read_text(
-                encoding="utf-8"
-            )
+            content = file_path.read_text(encoding="utf-8")
 
             if content.strip():
                 documents.append(content)
 
-        except UnicodeDecodeError:
+        except (UnicodeDecodeError, OSError):
             continue
 
-    if not documents:
+    valid_documents, report = validate_documents(documents)
+
+    print("\nRAHL DATA VALIDATION REPORT")
+    print("---------------------------")
+
+    for category, count in report.items():
+        print(f"{category}: {count}")
+
+    if not valid_documents:
         raise ValueError(
-            "No supported programming files were found."
+            "No valid programming documents were found."
         )
 
-    return documents
+    return valid_documents
